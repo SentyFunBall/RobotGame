@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 public class Rocket : MonoBehaviour
@@ -6,11 +7,13 @@ public class Rocket : MonoBehaviour
     public LayerMask enemyMask;
     public LayerMask colliderMask;
     public GameObject explosionEffect;
+    private bool exploded;
 
     void OnCollisionEnter(Collision collision)
     {
-        if (((1 << collision.gameObject.layer) & colliderMask) != 0)
+        if (!exploded && ((1 << collision.gameObject.layer) & colliderMask) != 0)
         {
+            exploded = true;
             Vector3 origin = transform.position;
             float attackRadius = 5f;
             Collider[] closeTargets = Physics.OverlapSphere(
@@ -19,14 +22,7 @@ public class Rocket : MonoBehaviour
                 enemyMask,
                 QueryTriggerInteraction.Ignore
             );
-            foreach (Collider closeTarget in closeTargets)
-            {
-                EnemyAI enemy = closeTarget.GetComponentInParent<EnemyAI>();
-                if (enemy != null)
-                {
-                    enemy.TakeDamage(parentWeapon != null ? parentWeapon.weaponDamage : 10f);
-                }
-            }
+            DamageTargets(closeTargets);
 
             if (explosionEffect != null)
                 Instantiate(explosionEffect, transform.position, Quaternion.identity);
@@ -37,6 +33,27 @@ public class Rocket : MonoBehaviour
 
             GetComponent<MeshRenderer>().enabled = false;
             Destroy(gameObject, 1);
+        }
+    }
+
+    private void DamageTargets(Collider[] targets)
+    {
+        float damage = parentWeapon != null ? parentWeapon.weaponDamage : 10f;
+        var damagedEnemies = new HashSet<EnemyAI>();
+        var damagedBosses = new HashSet<RobotBossAI>();
+        foreach (Collider target in targets)
+        {
+            EnemyAI enemy = target.GetComponentInParent<EnemyAI>();
+            if (enemy != null)
+            {
+                if (damagedEnemies.Add(enemy))
+                    enemy.TakeDamage(damage);
+                continue;
+            }
+
+            RobotBossAI boss = target.GetComponentInParent<RobotBossAI>();
+            if (boss != null && damagedBosses.Add(boss))
+                boss.TakeDamage(damage);
         }
     }
 }

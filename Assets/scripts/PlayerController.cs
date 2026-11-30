@@ -580,6 +580,16 @@ public class PlayerController : MonoBehaviour
             if (attackAudio != null)
                 attackAudio.Play();
         }
+        else
+        {
+            RobotBossAI boss = targetCollider.GetComponentInParent<RobotBossAI>();
+            if (boss != null)
+            {
+                boss.Freeze(duration);
+                if (attackAudio != null)
+                    attackAudio.Play();
+            }
+        }
     }
 
     private void DoBazookaAttack(ShopItem weapon)

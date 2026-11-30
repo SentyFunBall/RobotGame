@@ -243,7 +243,9 @@ public class EnemyAI : MonoBehaviour
         if (enemyType == EnemyType.Ranged)
         {
             if (bulletPrefab == null)
-                UnityEngine.Debug.LogError($"bullet prefab for ranged enemy {gameObject.name} is missing.");
+                UnityEngine.Debug.LogError(
+                    $"bullet prefab for ranged enemy {gameObject.name} is missing."
+                );
             currentShotCount = shotCount;
         }
     }
@@ -335,7 +337,8 @@ public class EnemyAI : MonoBehaviour
         {
             agent.isStopped = false;
             agent.SetDestination(player.position);
-        } else
+        }
+        else
         {
             agent.isStopped = true;
 
@@ -347,11 +350,11 @@ public class EnemyAI : MonoBehaviour
 
             if (rangedState == RangedState.None)
             {
-                Vector3 lookDir = player.position - transform.position; lookDir.y = 0;
+                Vector3 lookDir = player.position - transform.position;
+                lookDir.y = 0;
                 transform.forward = lookDir.normalized;
                 RangedAttack();
             }
-            
         }
     }
 
@@ -480,11 +483,10 @@ public class EnemyAI : MonoBehaviour
         {
             if (damageFlashCoroutine == null)
             {
+                float elapsed = Time.time - heavyWindupStartTime;
                 float progress =
-                    heavyWindupDelay > 0f
-                        ? Mathf.Clamp01((Time.time - heavyWindupStartTime) / heavyWindupDelay)
-                        : 1f;
-                float pulse = 0.5f + 0.5f * Mathf.Sin(Time.time * Mathf.Lerp(6f, 18f, progress));
+                    heavyWindupDelay > 0f ? Mathf.Clamp01(elapsed / heavyWindupDelay) : 1f;
+                float pulse = 0.5f + 0.5f * Mathf.Sin(elapsed * Mathf.Lerp(1f, 50f, progress));
                 SetRenderersColor(Color.Lerp(defaultTintColor, heavyTelegraphColor, pulse));
             }
 
@@ -633,18 +635,26 @@ public class EnemyAI : MonoBehaviour
             if (attackAudio != null && attackAudio.clip != null)
                 attackAudio.PlayOneShot(attackAudio.clip);
 
-            GameObject bulletObj = Instantiate(bulletPrefab, attackOrigin.transform.position, Quaternion.identity);
-            bulletObj.transform.forward = (player.position - attackOrigin.transform.position).normalized;
+            GameObject bulletObj = Instantiate(
+                bulletPrefab,
+                attackOrigin.transform.position,
+                Quaternion.identity
+            );
+            bulletObj.transform.forward = (
+                player.position - attackOrigin.transform.position
+            ).normalized;
             if (bulletObj.TryGetComponent(out EnemyBullet bullet))
             {
                 bullet.damage = attackDamage;
                 bullet.speed = shotSpeed;
             }
             currentShotCount--;
-            if (currentShotCount == 0) {
+            if (currentShotCount == 0)
+            {
                 rangedState = RangedState.Reloading;
                 nextAttackTime = Time.time + reloadTime;
-            } else
+            }
+            else
                 nextAttackTime = Time.time + fireInterval;
         }
     }
@@ -731,6 +741,7 @@ public class EnemyAI : MonoBehaviour
 
     private System.Collections.IEnumerator _FlashRoutine()
     {
+        Debug.Log("Flashing damage color");
         foreach (Renderer renderer in renderers)
         {
             renderer.GetPropertyBlock(propBlock);

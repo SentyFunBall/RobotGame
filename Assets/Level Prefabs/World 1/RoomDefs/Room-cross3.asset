@@ -13,6 +13,6 @@ MonoBehaviour:
   m_Name: Room-cross3
   m_EditorClassIdentifier: Assembly-CSharp::RoomDefinition
   Connections: -1
-  Type: 16
+  Type: 0
   Features: 0
   CanRotate: 0

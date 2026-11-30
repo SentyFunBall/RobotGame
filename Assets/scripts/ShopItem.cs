@@ -33,4 +33,6 @@ public class ShopItem : ScriptableObject
 
     [Header("Power-up")]
     public PowerUpType powerUpType;
+    [Min(0f)]
+    public float healAmount = 50f;
 }

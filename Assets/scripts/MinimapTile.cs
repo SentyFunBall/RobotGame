@@ -9,6 +9,7 @@ public class MinimapTile
     public Vector2 position;
     public Vector2 size;
     public bool isHighlighted;
+    public bool isTrap;
     public List<Vector2> walls;
 }
 

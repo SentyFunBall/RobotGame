@@ -58,20 +58,20 @@ public class PlayerHealth : MonoBehaviour
         {
             healthTextObject.GetComponent<TextMeshProUGUI>().text = prefix + health.ToString("F0");
         }
-        
+
         PlayerController playerController = GetComponent<PlayerController>();
         WeaponManager weaponManager = GetComponent<WeaponManager>();
-        
+
         // Show weapon cooldown only when weapon is equipped, otherwise show melee cooldown
         float cooldown = playerController.attackCooldown;
         float nextCooldownTime = playerController.NextMeleeAttackTime;
-        
+
         if (weaponManager != null && weaponManager.EquippedWeapon != null)
         {
             cooldown = weaponManager.EquippedWeapon.weaponCooldown;
             nextCooldownTime = playerController.NextWeaponAttackTime;
         }
-        
+
         if (cooldownBar != null)
         {
             cooldownBar.value = 1 - ((nextCooldownTime - Time.time) / cooldown);
@@ -80,14 +80,16 @@ public class PlayerHealth : MonoBehaviour
 
     public void TakeDamage(float damage)
     {
+        if (damage < 0f)
+            damage = 0f;
         if (PowerUpManager.instance.IsPowerUpActive(PowerUpType.Armor))
         {
             damage *= 0.5f; // Reduce damage by 50% if Armor power-up is active
         }
         health -= damage;
-        if (health < 0)
-            health = 0;
-        if (health == 0)
+        if (health < 0f)
+            health = 0f;
+        if (health == 0f)
         {
             if (characterAnimation != null)
             {
@@ -108,6 +110,8 @@ public class PlayerHealth : MonoBehaviour
 
     public void Heal(float amount)
     {
+        if (amount < 0f)
+            amount = 0f;
         health += amount;
         if (health > maxHealth)
         {
