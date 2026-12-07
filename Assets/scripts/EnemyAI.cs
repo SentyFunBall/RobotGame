@@ -65,6 +65,30 @@ public class EnemyAI : MonoBehaviour
     [SerializeField]
     private EnemyType enemyType = EnemyType.Melee;
 
+    [Header("Guard")]
+    [SerializeField, Range(0f, 360f)]
+    [Tooltip("Full horizontal angle of the guard's vision cone.")]
+    private float guardVisionAngle = 90f;
+
+    [SerializeField, Min(0f)]
+    [Tooltip("Continuous time the player must remain in the vision cone before an alert.")]
+    private float guardSpotTime = 1f;
+
+    [SerializeField, Min(0f)]
+    [Tooltip("Distance within which other living enemies are alerted.")]
+    private float guardAlertRange = 15f;
+
+    [SerializeField, Min(0f)]
+    [Tooltip("Radius around the guard in which alerted enemies investigate.")]
+    private float guardInvestigationRadius = 3f;
+
+    private float guardSpotElapsed;
+    private bool guardAlertSent;
+    private Vector3? investigationTarget;
+    private Vector3 investigationCenter;
+    private float investigationRadius;
+    private bool investigationPathRequested;
+
     [Header("Melee Lunge")]
     [SerializeField]
     private float meleeWindupDelay = 1f; // wait for the attack animation
@@ -219,6 +243,9 @@ public class EnemyAI : MonoBehaviour
 
     private void OnDisable()
     {
+        ResetGuardSpotting();
+        investigationTarget = null;
+        investigationPathRequested = false;
         if (stepAudio != null)
             stepAudio.Stop();
     }
@@ -263,6 +290,8 @@ public class EnemyAI : MonoBehaviour
         bool isFrozen = Time.time < freezeEndTime;
         if (isFrozen)
         {
+            if (enemyType == EnemyType.Guard)
+                ResetGuardSpotting();
             agent.isStopped = true;
             return;
         }
@@ -284,6 +313,42 @@ public class EnemyAI : MonoBehaviour
         }
 
         // Detect and chase player
+        float detectionRadius = GetDetectionRadius();
+        if (PowerUpManager.instance.IsPowerUpActive(PowerUpType.Stealth))
+        {
+            detectionRadius *= 0.5f; // Reduce detection radius by 50% if Stealth power-up is active
+        }
+
+        if (enemyType == EnemyType.Guard)
+        {
+            agent.isStopped = true;
+            UpdateGuardAI(distance, detectionRadius, Time.deltaTime);
+        }
+        else if (distance <= detectionRadius)
+        {
+            investigationTarget = null;
+            investigationPathRequested = false;
+            if (enemyType == EnemyType.Melee || enemyType == EnemyType.Heavy)
+                HandleMeleeAI(distance);
+            else if (enemyType == EnemyType.Ranged)
+                HandleRangedAI(distance);
+            else
+                agent.isStopped = true;
+        }
+        else if (investigationTarget.HasValue)
+        {
+            UpdateInvestigation();
+        }
+        else
+        {
+            agent.isStopped = true;
+        }
+
+        UpdateAnimatorSpeed();
+    }
+
+    private float GetDetectionRadius()
+    {
         float detectionRadius = detectionRadiusNormal;
         switch (currentDetectionState)
         {
@@ -297,24 +362,141 @@ public class EnemyAI : MonoBehaviour
                 detectionRadius = detectionRadiusSneak;
                 break;
         }
-        if (PowerUpManager.instance.IsPowerUpActive(PowerUpType.Stealth))
+        return detectionRadius;
+    }
+
+    private void UpdateGuardAI(float distance, float detectionRadius, float deltaTime)
+    {
+        Vector3 toPlayer = player.position - transform.position;
+        toPlayer.y = 0f;
+        bool inVision =
+            distance <= detectionRadius
+            && (
+                toPlayer.sqrMagnitude < 0.0001f
+                || Vector3.Angle(transform.forward, toPlayer) <= guardVisionAngle * 0.5f
+            );
+
+        if (!inVision)
         {
-            detectionRadius *= 0.5f; // Reduce detection radius by 50% if Stealth power-up is active
+            ResetGuardSpotting();
+            return;
         }
 
-        if (distance <= detectionRadius)
+        if (toPlayer.sqrMagnitude >= 0.0001f)
+            transform.rotation = Quaternion.LookRotation(toPlayer, Vector3.up);
+
+        if (!guardAlertSent)
         {
-            if (enemyType == EnemyType.Melee || enemyType == EnemyType.Heavy)
-                HandleMeleeAI(distance);
-            else if (enemyType == EnemyType.Ranged)
-                HandleRangedAI(distance);
+            guardSpotElapsed += deltaTime;
+            if (guardSpotElapsed >= guardSpotTime)
+            {
+                guardAlertSent = true;
+                foreach (EnemyAI enemy in FindObjectsByType<EnemyAI>())
+                {
+                    if (
+                        enemy != this
+                        && enemy.isActiveAndEnabled
+                        && enemy.IsAlive
+                        && Vector3.Distance(transform.position, enemy.transform.position)
+                            <= guardAlertRange
+                    )
+                        enemy.ReceiveGuardAlert(transform.position, guardInvestigationRadius);
+                }
+            }
         }
-        else
+    }
+
+    private void ResetGuardSpotting()
+    {
+        guardSpotElapsed = 0f;
+        guardAlertSent = false;
+    }
+
+    private void ReceiveGuardAlert(Vector3 center, float radius)
+    {
+        currentDetectionState = DetectionState.Alert;
+        if (enemyType == EnemyType.Guard)
+            return;
+
+        investigationCenter = center;
+        investigationRadius = Mathf.Max(0f, radius);
+        investigationTarget = RandomInvestigationPoint();
+        investigationPathRequested = false;
+    }
+
+    private Vector3 RandomInvestigationPoint()
+    {
+        Vector2 offset = Random.insideUnitCircle * investigationRadius;
+        return investigationCenter + new Vector3(offset.x, 0f, offset.y);
+    }
+
+    private void UpdateInvestigation()
+    {
+        if (!agent.isOnNavMesh)
         {
+            Debug.LogWarning($"Enemy '{name}' cannot investigate while off the NavMesh.", this);
+            investigationTarget = null;
+            investigationPathRequested = false;
+            return;
+        }
+
+        if (!investigationPathRequested)
+        {
+            NavMeshPath path = new NavMeshPath();
+            for (int attempt = 0; attempt < 30; attempt++)
+            {
+                Vector3 candidate =
+                    attempt == 0 ? investigationTarget.Value : RandomInvestigationPoint();
+                if (
+                    NavMesh.SamplePosition(candidate, out NavMeshHit hit, 2f, agent.areaMask)
+                    && Vector2.Distance(
+                        new Vector2(investigationCenter.x, investigationCenter.z),
+                        new Vector2(hit.position.x, hit.position.z)
+                    ) <= investigationRadius
+                    && agent.CalculatePath(hit.position, path)
+                    && path.status == NavMeshPathStatus.PathComplete
+                    && agent.SetDestination(hit.position)
+                )
+                {
+                    investigationTarget = hit.position;
+                    investigationPathRequested = true;
+                    agent.isStopped = false;
+                    return;
+                }
+            }
+
+            Debug.LogWarning(
+                $"Enemy '{name}' could not find a reachable guard alert position.",
+                this
+            );
+            investigationTarget = null;
             agent.isStopped = true;
+            return;
         }
 
-        UpdateAnimatorSpeed();
+        if (!agent.pathPending)
+        {
+            if (agent.pathStatus != NavMeshPathStatus.PathComplete)
+            {
+                Debug.LogWarning(
+                    $"Enemy '{name}' lost its path to the guard alert position.",
+                    this
+                );
+                investigationTarget = null;
+                investigationPathRequested = false;
+                agent.isStopped = true;
+            }
+            else if (agent.remainingDistance <= agent.stoppingDistance)
+            {
+                investigationTarget = null;
+                investigationPathRequested = false;
+                agent.isStopped = true;
+            }
+            else
+            {
+                agent.isStopped = false;
+            }
+        }
     }
 
     private void HandleMeleeAI(float distance)
