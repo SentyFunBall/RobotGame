@@ -49,6 +49,8 @@ MonoBehaviour:
     weight: 1
   - prefab: {fileID: 3348750150514989185, guid: 028c7db3d03a5824bbe88bb6471ae252, type: 3}
     weight: 0.5
+  - prefab: {fileID: 8335801812827707709, guid: 0aa9cd64f346fa349a38ec8c43a46cf0, type: 3}
+    weight: 0.5
 --- !u!1 &6462631502958609099
 GameObject:
   m_ObjectHideFlags: 0

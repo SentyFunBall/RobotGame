@@ -8,6 +8,7 @@ public class LevelSelectController : MonoBehaviour
     private Button level2Button;
     public GameObject levelScreen;
     private PanelRenderer panelRenderer;
+    private int doLevelLoad;
 
     void OnEnable()
     {
@@ -79,9 +80,19 @@ public class LevelSelectController : MonoBehaviour
         }
     }
 
+    public void Update()
+    {
+        if (doLevelLoad != 0)
+        {
+            SceneManager.LoadScene(doLevelLoad);
+            doLevelLoad = 0;
+        }
+    }
+
     public void LoadLevel1()
     {
-        SceneManager.LoadScene(2);
+        levelScreen.SetActive(false);
+        doLevelLoad = 2;
     }
 
     public void LoadLevel2()

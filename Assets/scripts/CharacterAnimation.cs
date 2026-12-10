@@ -33,7 +33,11 @@ public class CharacterAnimation : MonoBehaviour
 
     private void RefreshParameterCache()
     {
-        if (animator == null || !animator.isActiveAndEnabled || animator.runtimeAnimatorController == null)
+        if (
+            animator == null
+            || !animator.isActiveAndEnabled
+            || animator.runtimeAnimatorController == null
+        )
             return;
 
         AnimatorControllerParameter[] parameters = animator.parameters;
@@ -49,31 +53,43 @@ public class CharacterAnimation : MonoBehaviour
 
     public void SetMovementSpeed(float speed)
     {
+        if (animator == null || animator.runtimeAnimatorController == null)
+            return;
         animator.SetFloat(MoveSpeedHash, speed);
     }
 
     public void Attack()
     {
+        if (animator == null || animator.runtimeAnimatorController == null)
+            return;
         animator.SetTrigger(AttackHash);
     }
 
     public void LookAround()
     {
+        if (animator == null || animator.runtimeAnimatorController == null)
+            return;
         animator.SetTrigger(LookAroundHash);
     }
 
     public void SetDead(bool dead)
     {
+        if (animator == null || animator.runtimeAnimatorController == null)
+            return;
         animator.SetBool(IsDeadHash, dead);
     }
 
     public void Hit()
     {
+        if (animator == null || animator.runtimeAnimatorController == null)
+            return;
         animator.SetTrigger(HitHash);
     }
 
     public void Sprint(float speed)
     {
+        if (animator == null || animator.runtimeAnimatorController == null)
+            return;
         animator.SetFloat(SprintHash, speed);
     }
 

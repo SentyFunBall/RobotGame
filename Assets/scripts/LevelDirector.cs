@@ -9,6 +9,8 @@ public class LevelDirector : MonoBehaviour
         Shop1,
         Stage2,
         Shop2,
+        Stage3,
+        Shop3,
     }
 
     private static LevelState currentLevelState = LevelState.Stage1;
@@ -20,10 +22,18 @@ public class LevelDirector : MonoBehaviour
 
     private DungeonRoom startedBossRoom;
 
+    [SerializeField]
+    private GameObject levelLoadScreen;
+
+    private CanvasGroup loadingScreenGroup;
+    private Coroutine loadingScreenFade;
+    private bool isLoadingStage;
+
     void Start()
     {
         currentLevelState = LevelState.Stage1;
         PickupLoot.lootCount = 0;
+        ShowLoadingScreen();
         player = GameObject.FindWithTag("Player");
         dungeonGenerator = FindAnyObjectByType<DungeonGenerator>();
         if (dungeonGenerator == null)
@@ -35,7 +45,8 @@ public class LevelDirector : MonoBehaviour
         if (dungeonGenerator != null)
         {
             dungeonGenerator.Reset();
-            dungeonGenerator.GenerateDungeon(currentLevelState == LevelState.Stage2);
+            dungeonGenerator.GenerateDungeon(currentLevelState == LevelState.Stage3);
+            MovePlayerAndFadeLoadingScreen();
         }
 
         MusicManager musicManager = FindAnyObjectByType<MusicManager>();
@@ -45,13 +56,78 @@ public class LevelDirector : MonoBehaviour
         }
     }
 
+    private void ShowLoadingScreen()
+    {
+        isLoadingStage = true;
+        if (levelLoadScreen == null)
+        {
+            Debug.LogError("Level loading screen is not assigned.", this);
+            return;
+        }
+
+        if (loadingScreenFade != null)
+        {
+            StopCoroutine(loadingScreenFade);
+            loadingScreenFade = null;
+        }
+
+        loadingScreenGroup = levelLoadScreen.GetComponent<CanvasGroup>();
+        if (loadingScreenGroup == null)
+            loadingScreenGroup = levelLoadScreen.AddComponent<CanvasGroup>();
+
+        loadingScreenGroup.alpha = 1f;
+        levelLoadScreen.SetActive(true);
+        levelLoadScreen.transform.SetAsLastSibling();
+    }
+
+    private void MovePlayerAndFadeLoadingScreen()
+    {
+        if (player == null || DungeonGenerator.StartRoom == null)
+        {
+            Debug.LogError("Cannot place player at the start of the dungeon.", this);
+            return;
+        }
+
+        dungeonGenerator.MovePlayerToStart();
+        isLoadingStage = false;
+        if (loadingScreenGroup != null)
+            loadingScreenFade = StartCoroutine(FadeLoadingScreen());
+    }
+
+    private IEnumerator FadeLoadingScreen()
+    {
+        yield return new WaitForSeconds(0.7f);
+
+        const float fadeDuration = 0.7f;
+        float elapsed = 0f;
+        while (elapsed < fadeDuration)
+        {
+            elapsed += Time.deltaTime;
+            loadingScreenGroup.alpha = 1f - Mathf.Clamp01(elapsed / fadeDuration);
+            yield return null;
+        }
+
+        levelLoadScreen.SetActive(false);
+        loadingScreenFade = null;
+    }
+
+    private IEnumerator LoadNextStage()
+    {
+        ShowLoadingScreen();
+        yield return null;
+
+        dungeonGenerator.Reset();
+        dungeonGenerator.GenerateDungeon(currentLevelState == LevelState.Stage3);
+        MovePlayerAndFadeLoadingScreen();
+    }
+
     // Update is called once per frame
     void Update()
     {
-        if (player == null)
+        if (player == null || isLoadingStage)
             return;
 
-        // When player gets close to end room of stage 1, show menu screen
+        // When player gets close to end room of stage 1 or 2, show menu screen
         if (
             DungeonGenerator.EndRoom != null
             && Vector3.Distance(
@@ -62,13 +138,13 @@ public class LevelDirector : MonoBehaviour
                     DungeonGenerator.EndRoom.GridPosition.z
                 )
             ) < 3f
-            && currentLevelState == LevelState.Stage1
+            && (currentLevelState == LevelState.Stage1 || currentLevelState == LevelState.Stage2)
         )
         {
             AdvanceToShop();
         }
 
-        // Show boss UI when player enters the boss room
+        // Show boss UI when player enters the boss room in stage 3 only
         if (
             DungeonGenerator.EndRoom != null
             && Vector3.Distance(
@@ -79,7 +155,7 @@ public class LevelDirector : MonoBehaviour
                     DungeonGenerator.EndRoom.GridPosition.z
                 )
             ) < 15f
-            && currentLevelState == LevelState.Stage2
+            && currentLevelState == LevelState.Stage3
         )
         {
             GameMenusController menus = FindAnyObjectByType<GameMenusController>();
@@ -93,7 +169,7 @@ public class LevelDirector : MonoBehaviour
         }
 
         if (
-            currentLevelState == LevelState.Stage2
+            currentLevelState == LevelState.Stage3
             && DungeonGenerator.EndRoom != null
             && DungeonGenerator.EndRoom != startedBossRoom
             && IsPlayerInsideBossRoom()
@@ -151,7 +227,9 @@ public class LevelDirector : MonoBehaviour
     {
         if (currentLevelState == LevelState.Shop1)
             currentLevelState = LevelState.Stage2;
-        else if (currentLevelState != LevelState.Shop2)
+        else if (currentLevelState == LevelState.Shop2)
+            currentLevelState = LevelState.Stage3;
+        else if (currentLevelState != LevelState.Shop3)
             return;
 
         GameMenusController menus = FindAnyObjectByType<GameMenusController>();
@@ -162,16 +240,14 @@ public class LevelDirector : MonoBehaviour
 
         Time.timeScale = 1f;
 
-        if (currentLevelState == LevelState.Stage2)
+        if (currentLevelState == LevelState.Stage2 || currentLevelState == LevelState.Stage3)
         {
             if (dungeonGenerator != null)
             {
-                dungeonGenerator.Reset();
-                dungeonGenerator.GenerateDungeon(currentLevelState == LevelState.Stage2);
-                dungeonGenerator.MovePlayerToStart();
+                StartCoroutine(LoadNextStage());
             }
         }
-        else if (currentLevelState == LevelState.Shop2)
+        else if (currentLevelState == LevelState.Shop3)
         {
             if (menus != null)
                 menus.ShowWinMenu();
@@ -184,6 +260,8 @@ public class LevelDirector : MonoBehaviour
             currentLevelState = LevelState.Shop1;
         else if (currentLevelState == LevelState.Stage2)
             currentLevelState = LevelState.Shop2;
+        else if (currentLevelState == LevelState.Stage3)
+            currentLevelState = LevelState.Shop3;
         else
             return;
 

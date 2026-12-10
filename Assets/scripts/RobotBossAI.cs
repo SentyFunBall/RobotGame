@@ -65,6 +65,7 @@ public class RobotBossAI : MonoBehaviour
     private Rigidbody dropBody;
     private bool waitingForDrop;
     private bool dropping;
+    private float freezeEndTime;
 
     private void Awake()
     {
@@ -81,6 +82,13 @@ public class RobotBossAI : MonoBehaviour
 
     private void Update()
     {
+        if (Time.time < freezeEndTime)
+        {
+            if (agent.isActiveAndEnabled && agent.isOnNavMesh)
+                agent.isStopped = true;
+            return;
+        }
+
         if (isDead || player == null || isAttacking || waitingForDrop)
             return;
 
@@ -235,6 +243,21 @@ public class RobotBossAI : MonoBehaviour
         nextThrowTime = Time.time + throwCooldown;
         yield return new WaitForSeconds(0.4f);
         isAttacking = false;
+    }
+
+    public void Freeze(float duration)
+    {
+        if (isDead || duration <= 0f)
+            return;
+
+        freezeEndTime = Time.time + duration;
+        if (isAttacking)
+        {
+            StopAllCoroutines();
+            isAttacking = false;
+        }
+        if (agent.isActiveAndEnabled && agent.isOnNavMesh)
+            agent.isStopped = true;
     }
 
     public void TakeDamage(float damage)

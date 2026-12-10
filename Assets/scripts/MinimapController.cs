@@ -15,11 +15,13 @@ public class MinimapController : MonoBehaviour
     [SerializeField] private Color borderColor = Color.white;
     [SerializeField] private Color tileLineColor = new Color(1f, 1f, 1f, 0.55f);
     [SerializeField] private Color roomHighlightColor = new Color(1f, 0.72f, 0.1f, 0.45f);
+    [SerializeField] private Color trapRoomColor = new Color(1f, 0f, 0f, 0.45f);
     [SerializeField] private Color enemyColor = Color.red;
     [SerializeField] private Color playerColor = Color.white;
 
     private readonly List<MinimapEdge> edges = new List<MinimapEdge>();
     private readonly List<Rect> highlightedRooms = new List<Rect>();
+    private readonly List<Rect> trapRooms = new List<Rect>();
     private EnemyAI[] enemies = new EnemyAI[0];
     private RobotBossAI[] bosses = new RobotBossAI[0];
     private float nextSearch;
@@ -118,6 +120,7 @@ public class MinimapController : MonoBehaviour
                     position = new Vector2(room.GridPosition.x, room.GridPosition.z),
                     size = new Vector2(size, size),
                     isHighlighted = room == DungeonGenerator.StartRoom || room == DungeonGenerator.EndRoom,
+                    isTrap = room.RoomDefinition != null && room.IsType(RoomType.Trap),
                 });
             }
         }
@@ -147,10 +150,16 @@ public class MinimapController : MonoBehaviour
         edges.Clear();
         edges.AddRange(MinimapGeometry.BuildEdges(tiles));
         highlightedRooms.Clear();
+        trapRooms.Clear();
         foreach (MinimapTile tile in tiles)
         {
-            if (tile != null && tile.isHighlighted && tile.size.x > 0f && tile.size.y > 0f)
-                highlightedRooms.Add(new Rect(tile.position - tile.size * 0.5f, tile.size));
+            if (tile == null || tile.size.x <= 0f || tile.size.y <= 0f)
+                continue;
+            Rect room = new Rect(tile.position - tile.size * 0.5f, tile.size);
+            if (tile.isTrap)
+                trapRooms.Add(room);
+            else if (tile.isHighlighted)
+                highlightedRooms.Add(room);
         }
     }
 
@@ -167,6 +176,9 @@ public class MinimapController : MonoBehaviour
 
         foreach (Rect room in highlightedRooms)
             AddRoomFill(mesh, Map(room.min), Map(room.max), roomHighlightColor);
+
+        foreach (Rect room in trapRooms)
+            AddRoomFill(mesh, Map(room.min), Map(room.max), trapRoomColor);
 
         foreach (MinimapEdge edge in edges)
             AddLine(mesh, Map(edge.start), Map(edge.end),
