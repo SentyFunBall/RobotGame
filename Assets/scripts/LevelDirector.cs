@@ -15,7 +15,7 @@ public class LevelDirector : MonoBehaviour
     }
     
     private static int currentSceneIndex = 0;
-    private static LevelState currentLevelState = LevelState.Stage3;
+    private static LevelState currentLevelState = LevelState.Stage1;
     private static GameObject player;
     private static DungeonGenerator dungeonGenerator;
 
@@ -34,7 +34,7 @@ public class LevelDirector : MonoBehaviour
     void Start()
     {
         currentSceneIndex = SceneManager.GetActiveScene().buildIndex;
-        currentLevelState = LevelState.Stage3;
+        currentLevelState = LevelState.Stage1;
         PickupLoot.lootCount = 0;
         ShowLoadingScreen();
         player = GameObject.FindWithTag("Player");
