@@ -3,10 +3,19 @@ using UnityEngine;
 using UnityEngine.AI;
 using static SpawnUtility;
 
+public enum BossType
+{
+    Robot,
+    Spider,
+}
+
 [RequireComponent(typeof(NavMeshAgent))]
 public class RobotBossAI : MonoBehaviour
 {
     [Header("Boss Stats")]
+    [SerializeField]
+    private BossType bossType = BossType.Robot;
+
     [SerializeField]
     private float maxHealth = 300f;
     private float currentHealth;
@@ -53,12 +62,73 @@ public class RobotBossAI : MonoBehaviour
     [SerializeField]
     private float upwardArc = 4f;
 
-    [Header("Loot")]
+    [Header("Spider Boss Bite")]
+    [SerializeField]
+    private float spiderBiteRange = 2f;
+
+    [SerializeField]
+    private float spiderBiteDamage = 15f;
+
+    [SerializeField]
+    private float spiderBiteDelay = 0.25f;
+
+    [SerializeField]
+    private float spiderBiteCooldown = 1.25f;
+
+    [Header("Spider Boss Retreat & Regen")]
+    [SerializeField]
+    private GameObject swarmEnemyPrefab;
+
+    [SerializeField]
+    private int swarmSummonBaseCount = 3;
+
+    [SerializeField]
+    private float swarmSummonRadius = 3f;
+
+    [SerializeField]
+    [Range(0f, 1f)]
+    private float retreatHealthThreshold = 0.5f;
+
+    [SerializeField]
+    [Range(0f, 1f)]
+    private float regenTargetHealthFraction = 0.75f;
+
+    [SerializeField]
+    private float regenRatePerSecond = 12f;
+
+    [SerializeField]
+    private float retreatSpeedMultiplier = 1.35f;
+
+    [SerializeField]
+    private float cornerInset = 2.5f;
+
+    [SerializeField]
+    private float cornerArrivalDistance = 1f;
+
+    [SerializeField]
+    private float maxRetreatDuration = 6f;
+
+        [Header("Loot")]
     [SerializeField]
     private GameObject lootPrefab;
 
+    [SerializeField]
+    [Min(1)]
+    private int baseLootDropCount = 2;
+
+
+    private enum SpiderState
+    {
+        None,
+        Biting,
+        Summoning,
+        Retreating,
+        Regenerating,
+    }
+
     private Transform player;
     private NavMeshAgent agent;
+    private CharacterAnimation characterAnimation;
     private bool isAttacking = false;
     private float nextSlamTime = 0f;
     private float nextThrowTime = 0f;
@@ -66,10 +136,24 @@ public class RobotBossAI : MonoBehaviour
     private bool waitingForDrop;
     private bool dropping;
 
+    private SpiderState spiderState = SpiderState.None;
+    private float nextSpiderBiteTime = 0f;
+    private float spiderBiteEndTime = 0f;
+    private bool spiderBiteHit = false;
+    private bool hasTriggeredRegenPhase = false;
+    private float baseAgentSpeed = 0f;
+    private float retreatEndTime = 0f;
+    private Vector3 retreatTarget;
+
     private void Awake()
     {
         agent = GetComponent<NavMeshAgent>();
+        baseAgentSpeed = agent.speed;
         currentHealth = maxHealth;
+
+        characterAnimation = GetComponent<CharacterAnimation>();
+        if (characterAnimation != null)
+            characterAnimation.FindAndSetAnimator();
     }
 
     private void Start()
@@ -81,7 +165,18 @@ public class RobotBossAI : MonoBehaviour
 
     private void Update()
     {
-        if (isDead || player == null || isAttacking || waitingForDrop)
+        if (isDead || player == null || waitingForDrop)
+            return;
+
+        if (bossType == BossType.Spider)
+        {
+            UpdateSpiderBoss();
+            if (characterAnimation != null && agent.isActiveAndEnabled)
+                characterAnimation.SetMovementSpeed(agent.velocity.magnitude);
+            return;
+        }
+
+        if (isAttacking)
             return;
 
         float distance = Vector3.Distance(transform.position, player.position);
@@ -120,6 +215,253 @@ public class RobotBossAI : MonoBehaviour
                 agent.SetDestination(player.position);
             }
         }
+    }
+
+    private void UpdateSpiderBoss()
+    {
+        if(spiderState == SpiderState.Summoning)
+        {
+            if(agent.isActiveAndEnabled && agent.isOnNavMesh)
+                agent.isStopped = true;
+                return;
+        }
+
+        if (spiderState == SpiderState.Retreating)
+        {
+            if (player != null)
+            {
+                Vector3 faceDir = (player.position - transform.position).normalized;
+                faceDir.y = 0f;
+                if (faceDir != Vector3.zero)
+                    transform.rotation = Quaternion.Slerp(
+                        transform.rotation,
+                        Quaternion.LookRotation(faceDir),
+                        Time.deltaTime * 8f
+                    );
+            }
+
+            if (agent.isActiveAndEnabled && agent.isOnNavMesh)
+            {
+                Vector3 flatPos = new Vector3(transform.position.x, 0f, transform.position.z);
+                Vector3 flatTarget = new Vector3(retreatTarget.x, 0f, retreatTarget.z);
+                bool arrived =
+                    Vector3.Distance(flatPos, flatTarget) <= cornerArrivalDistance
+                    || (
+                        !agent.pathPending
+                        && agent.hasPath
+                        && agent.remainingDistance <= cornerArrivalDistance
+                    );
+
+                if (arrived || Time.time >= retreatEndTime)
+                {
+                    agent.isStopped = true;
+                    agent.speed = baseAgentSpeed;
+                    agent.updateRotation = true;
+                    if (characterAnimation != null)
+                        characterAnimation.SetBool("IsRetreating", false);
+                    spiderState = SpiderState.Regenerating;
+                }
+            }
+            return;
+        }
+
+
+        if (spiderState == SpiderState.Regenerating)
+        {
+            if (agent.isActiveAndEnabled && agent.isOnNavMesh)
+                agent.isStopped = true;
+
+            float targetHealth = maxHealth * regenTargetHealthFraction;
+            currentHealth = Mathf.Min(
+                targetHealth,
+                currentHealth + regenRatePerSecond * Time.deltaTime
+            );
+
+            if (currentHealth >= targetHealth)
+            {
+                spiderState = SpiderState.None;
+            }
+            return;
+        }
+
+        if (spiderState == SpiderState.Biting)
+        {
+            if (agent.isActiveAndEnabled && agent.isOnNavMesh)
+                agent.isStopped = true;
+
+            if (Time.time >= spiderBiteEndTime)
+            {
+                if (!spiderBiteHit)
+                {
+                    spiderBiteHit = true;
+                    float dist = Vector3.Distance(transform.position, player.position);
+                    if (dist <= spiderBiteRange + 0.35f)
+                    {
+                        PlayerHealth playerHealth = player.GetComponent<PlayerHealth>();
+                        if (playerHealth != null)
+                        {
+                            float strength =
+                                DungeonGenerator.Instance != null
+                                    ? DungeonGenerator.Instance.Difficulty.EnemyStrength
+                                    : 1f;
+                            playerHealth.TakeDamage(spiderBiteDamage * strength);
+                        }
+                    }
+                }
+                spiderState = SpiderState.None;
+            }
+            return;
+        }
+
+        float distance = Vector3.Distance(transform.position, player.position);
+        if (distance > detectionRadius)
+        {
+            if (agent.isActiveAndEnabled && agent.isOnNavMesh)
+                agent.isStopped = true;
+            return;
+        }
+
+        Vector3 targetDir = (player.position - transform.position).normalized;
+        targetDir.y = 0f;
+        if (targetDir != Vector3.zero)
+        {
+            transform.rotation = Quaternion.Slerp(
+                transform.rotation,
+                Quaternion.LookRotation(targetDir),
+                Time.deltaTime * 8f
+            );
+        }
+
+        if (distance > spiderBiteRange)
+        {
+            if (agent.isActiveAndEnabled && agent.isOnNavMesh)
+            {
+                agent.isStopped = false;
+                agent.SetDestination(player.position);
+            }
+        }
+        else
+        {
+            if (agent.isActiveAndEnabled && agent.isOnNavMesh)
+                agent.isStopped = true;
+
+            if (Time.time >= nextSpiderBiteTime)
+            {
+                StartSpiderBite();
+            }
+        }
+    }
+
+    private void StartSpiderBite()
+    {
+        nextSpiderBiteTime = Time.time + spiderBiteCooldown;
+        spiderBiteEndTime = Time.time + spiderBiteDelay;
+        spiderBiteHit = false;
+        spiderState = SpiderState.Biting;
+
+        if (characterAnimation != null)
+            characterAnimation.Attack();
+    }
+
+    private void TriggerSpiderRetreat()
+    {
+        hasTriggeredRegenPhase = true;
+        StartCoroutine(SpiderSummonAndRetreat());
+    }
+
+        private IEnumerator SpiderSummonAndRetreat()
+    {
+        spiderState = SpiderState.Summoning;
+
+        if (agent.isActiveAndEnabled && agent.isOnNavMesh)
+            agent.isStopped = true;
+
+        if (characterAnimation != null)
+            characterAnimation.SetTrigger("Summon");
+
+        SummonSwarmMinions();
+
+        // Wait for the Summon animation before backing away
+        yield return new WaitForSeconds(0.8f);
+
+        if (isDead)
+            yield break;
+
+        retreatTarget = FindFarthestBossCorner();
+        retreatEndTime = Time.time + maxRetreatDuration;
+        spiderState = SpiderState.Retreating;
+
+        if (characterAnimation != null)
+            characterAnimation.SetBool("IsRetreating", true);
+
+        if (agent.isActiveAndEnabled && agent.isOnNavMesh)
+        {
+            agent.updateRotation = false;
+            agent.speed = baseAgentSpeed * retreatSpeedMultiplier;
+            agent.isStopped = false;
+            agent.SetDestination(retreatTarget);
+        }
+    }
+
+
+
+    private void SummonSwarmMinions()
+    {
+        if (swarmEnemyPrefab == null)
+            return;
+
+        float difficultyScale =
+            DungeonGenerator.Instance != null
+                ? DungeonGenerator.Instance.Difficulty.EnemyStrength
+                : 1f;
+        int summonCount = Mathf.Max(1, Mathf.RoundToInt(swarmSummonBaseCount * difficultyScale));
+
+        for (int i = 0; i < summonCount; i++)
+        {
+            Vector3 spawnPos = transform.position;
+            if (TryGetRandomNavMeshPosition(transform.position, swarmSummonRadius, out Vector3 pos))
+            {
+                spawnPos = pos;
+            }
+            Instantiate(swarmEnemyPrefab, spawnPos, Quaternion.identity);
+        }
+    }
+
+    private Vector3 FindFarthestBossCorner()
+    {
+        DungeonRoom endRoom = DungeonGenerator.EndRoom;
+        if (endRoom == null || DungeonGenerator.Instance == null)
+            return transform.position;
+
+        float half = Mathf.Max(1f, DungeonGenerator.Instance.Difficulty.Size * 0.5f - cornerInset);
+        Vector3 center = new Vector3(endRoom.GridPosition.x, transform.position.y, endRoom.GridPosition.z);
+
+        Vector3[] corners =
+        {
+            center + new Vector3(half, 0f, half),
+            center + new Vector3(half, 0f, -half),
+            center + new Vector3(-half, 0f, half),
+            center + new Vector3(-half, 0f, -half),
+        };
+
+        Vector3 bestCorner = transform.position;
+        float bestSqrDist = -1f;
+        Vector3 comparePos = player != null ? player.position : transform.position;
+
+        foreach (Vector3 corner in corners)
+        {
+            if (!NavMesh.SamplePosition(corner, out NavMeshHit hit, 3f, NavMesh.AllAreas))
+                continue;
+
+            float sqrDist = (hit.position - comparePos).sqrMagnitude;
+            if (sqrDist > bestSqrDist)
+            {
+                bestSqrDist = sqrDist;
+                bestCorner = hit.position;
+            }
+        }
+
+        return bestCorner;
     }
 
     public void PrepareDrop()
@@ -175,6 +517,9 @@ public class RobotBossAI : MonoBehaviour
                 return;
             }
             waitingForDrop = false;
+            if (bossType == BossType.Spider && characterAnimation != null)
+                characterAnimation.SetTrigger("Land");
+
             return;
         }
     }
@@ -243,6 +588,24 @@ public class RobotBossAI : MonoBehaviour
             return;
 
         currentHealth -= damage;
+
+        if (bossType == BossType.Spider)
+        {
+            if (spiderState == SpiderState.Regenerating)
+            {
+                spiderState = SpiderState.None;
+            }
+
+            if (
+                !hasTriggeredRegenPhase
+                && currentHealth > 0f
+                && currentHealth <= maxHealth * retreatHealthThreshold
+            )
+            {
+                TriggerSpiderRetreat();
+            }
+        }
+
         if (currentHealth <= 0f)
         {
             Die();
@@ -252,11 +615,23 @@ public class RobotBossAI : MonoBehaviour
     private void Die()
     {
         isDead = true;
+        spiderState = SpiderState.None;
         StopAllCoroutines();
         SpawnLoot();
 
+        if (characterAnimation != null)
+        {
+            characterAnimation.SetBool("IsRetreating", false);
+            characterAnimation.SetDead(true);
+        }
+
         if (agent.isActiveAndEnabled && agent.isOnNavMesh)
+        {
+            agent.updateRotation = true;
+            agent.speed = baseAgentSpeed;
             agent.isStopped = true;
+        }
+
 
         // Win is triggered by reaching the win zone, which requires the boss to be defeated
         if (DungeonGenerator.Instance != null)
@@ -273,12 +648,22 @@ public class RobotBossAI : MonoBehaviour
         if (lootPrefab == null)
             return;
 
-        if (TryGetRandomNavMeshPosition(transform.position, 3f, out Vector3 spawnPosition))
+        int levelMult =
+            DungeonGenerator.Instance != null
+                ? Mathf.Max(1, DungeonGenerator.Instance.Difficulty.level)
+                : 1;
+        int dropCount = baseLootDropCount * levelMult;
+
+        for (int i = 0; i < dropCount; i++)
         {
-            GameObject newLoot = Instantiate(lootPrefab);
-            newLoot.transform.position = spawnPosition;
+            Vector3 spawnPosition = transform.position;
+            if (TryGetRandomNavMeshPosition(transform.position, 3f, out Vector3 navPos))
+                spawnPosition = navPos;
+
+            Instantiate(lootPrefab, spawnPosition, Quaternion.identity);
         }
     }
+
 
     private IEnumerator ShrinkAndDisable()
     {
@@ -298,6 +683,15 @@ public class RobotBossAI : MonoBehaviour
 
     private void OnDrawGizmosSelected()
     {
+        if (bossType == BossType.Spider)
+        {
+            Gizmos.color = Color.red;
+            Gizmos.DrawWireSphere(transform.position, spiderBiteRange);
+            Gizmos.color = Color.yellow;
+            Gizmos.DrawWireSphere(transform.position, detectionRadius);
+            return;
+        }
+
         Gizmos.color = Color.red;
         Gizmos.DrawWireSphere(transform.position + transform.forward * 1.5f, slamRadius);
         Gizmos.color = Color.yellow;

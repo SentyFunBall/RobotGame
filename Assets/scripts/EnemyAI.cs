@@ -11,11 +11,11 @@ public enum DetectionState
 
 public enum EnemyType
 {
-    Melee,
-    Ranged,
-    Guard,
-    Heavy,
-    Scout,
+    Melee, //done
+    Ranged, //done
+    Guard, //done
+    Heavy, //done
+    Swarm,
     Energy,
 }
 
@@ -94,6 +94,7 @@ public class EnemyAI : MonoBehaviour
     [SerializeField]
     private float fireInterval = 0.3f;
 
+
     [Header("Audio")]
     [SerializeField]
     private float reloadTime = 5;
@@ -133,6 +134,23 @@ public class EnemyAI : MonoBehaviour
 
     private RangedState rangedState = RangedState.None;
     private int currentShotCount;
+
+    [Header("Swarm Bite")]
+    [SerializeField]
+    private float swarmAttackCooldown = 1.25f;
+
+    [SerializeField]
+    private float swarmBiteDelay = 0.25f;
+
+    private enum SwarmState
+    {
+        None,
+        Biting,
+    }
+
+    private SwarmState swarmState = SwarmState.None;
+    private float swarmStateEndTime;
+    private bool swarmBiteHit;
 
     [Header("Heavy Slam")]
     [SerializeField]
@@ -274,6 +292,13 @@ public class EnemyAI : MonoBehaviour
             return;
         }
 
+        if (swarmState != SwarmState.None)
+        {
+            UpdateSwarmAttack();
+            UpdateAnimatorSpeed();
+            return;
+        }
+
         if (heavyState != HeavyState.None)
         {
             UpdateHeavyAttack();
@@ -306,6 +331,8 @@ public class EnemyAI : MonoBehaviour
                 HandleMeleeAI(distance);
             else if (enemyType == EnemyType.Ranged)
                 HandleRangedAI(distance);
+            else if (enemyType == EnemyType.Swarm)
+                HandleSwarmAI(distance);
         }
         else
         {
@@ -326,6 +353,23 @@ public class EnemyAI : MonoBehaviour
         {
             agent.isStopped = true;
             MeleeAttack();
+        }
+    }
+
+    private void HandleSwarmAI(float distance)
+    {
+        if (distance > attackRange)
+        {
+            agent.isStopped = false;
+            agent.SetDestination(player.position);
+        }
+        else
+        {
+            agent.isStopped = true;
+            if (Time.time >= nextAttackTime)
+            {
+                StartSwarmBite();
+            }
         }
     }
 
@@ -446,6 +490,52 @@ public class EnemyAI : MonoBehaviour
         {
             meleeState = MeleeState.None;
             agent.velocity = Vector3.zero;
+            agent.updateRotation = previousUpdateRotation;
+        }
+    }
+
+    private void StartSwarmBite()
+    {
+        Vector3 toPlayer = player.position - transform.position;
+        toPlayer.y = 0f;
+        lockedDirection = toPlayer.sqrMagnitude > 0.0001f ? toPlayer.normalized : transform.forward;
+        transform.rotation = Quaternion.LookRotation(lockedDirection, Vector3.up);
+
+        nextAttackTime = Time.time + swarmAttackCooldown;
+        characterAnimation.Attack();
+        if (attackAudio != null && attackAudio.clip != null)
+            attackAudio.PlayOneShot(attackAudio.clip);
+
+        agent.isStopped = true;
+        agent.ResetPath();
+        agent.velocity = Vector3.zero;
+        previousUpdateRotation = agent.updateRotation;
+        agent.updateRotation = false;
+
+        swarmState = SwarmState.Biting;
+        swarmStateEndTime = Time.time + swarmBiteDelay;
+        swarmBiteHit = false;
+    }
+
+    private void UpdateSwarmAttack()
+    {
+        agent.isStopped = true;
+        agent.velocity = Vector3.zero;
+        transform.rotation = Quaternion.LookRotation(lockedDirection, Vector3.up);
+
+        if (Time.time >= swarmStateEndTime)
+        {
+            if (!swarmBiteHit)
+            {
+                swarmBiteHit = true;
+                float distance = Vector3.Distance(transform.position, player.position);
+                if (distance <= attackRange + 0.35f)
+                {
+                    DamagePlayer();
+                }
+            }
+
+            swarmState = SwarmState.None;
             agent.updateRotation = previousUpdateRotation;
         }
     }
@@ -650,6 +740,7 @@ public class EnemyAI : MonoBehaviour
     }
 
     private bool dying;
+    public EnemyType Type => enemyType;
     public bool IsAlive => !dying;
 
     public void TakeDamage(float damage)
@@ -675,6 +766,7 @@ public class EnemyAI : MonoBehaviour
     private void Die()
     {
         heavyState = HeavyState.None;
+        swarmState = SwarmState.None;
         if (enemyType == EnemyType.Heavy)
         {
             characterAnimation.SetBool(heavyWalkingBoolParam, false);

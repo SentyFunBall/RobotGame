@@ -1,0 +1,14 @@
+fileFormatVersion: 2
+guid: ff0314d1e407ffa44a7064f4176bd6f5
+PrefabImporter:
+  externalObjects: {}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 208656
+  packageName: Spider Robot Modular
+  packageVersion: 2.0
+  assetPath: Assets/EnemyPrefabs/Spider_Robot/Prefab/Spider_Robot_Military.prefab
+  uploadId: 632667

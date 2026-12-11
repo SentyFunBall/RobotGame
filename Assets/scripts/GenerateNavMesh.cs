@@ -20,6 +20,13 @@ public class GenerateNavMesh : MonoBehaviour
     private List<EnemySpawnInfo> enemyInfos = new();
     private List<GameObject> spawnedEnemies = new();
 
+    [Header("Swarm Spawning")]
+    [SerializeField]
+    private int swarmPackSize = 3;
+
+    [SerializeField]
+    private float swarmPackRadius = 2f;
+
     private static GenerateNavMesh instance;
 
     private void Awake()
@@ -66,6 +73,30 @@ public class GenerateNavMesh : MonoBehaviour
                 if (enemyPrefab == null)
                 {
                     UnityEngine.Debug.LogWarning("failed to spawn in enemy, due to no enemy infos or failed pick");
+                    continue;
+                }
+
+                if (enemyPrefab.TryGetComponent(out EnemyAI enemyAI) && enemyAI.Type == EnemyType.Swarm)
+                {
+                    for (int j = 0; j < swarmPackSize; j++)
+                    {
+                        Vector3 memberPos = spawnPosition;
+                        if (
+                            j > 0
+                            && TryGetRandomNavMeshPosition(spawnPosition, swarmPackRadius, out Vector3 offsetPos)
+                            && !DungeonGenerator.IsInEndRoom(offsetPos)
+                        )
+                        {
+                            memberPos = offsetPos;
+                        }
+
+                        GameObject swarmMember = Instantiate(
+                            enemyPrefab,
+                            memberPos,
+                            Quaternion.identity
+                        );
+                        instance.spawnedEnemies.Add(swarmMember);
+                    }
                     continue;
                 }
 

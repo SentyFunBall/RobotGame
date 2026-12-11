@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: 72a948ea9f6d8f64e93b3a1a271b6ce5
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 208656
+  packageName: Spider Robot Modular
+  packageVersion: 2.0
+  assetPath: Assets/Spider_Robot/Materials/White/M_Body_2_White.mat
+  uploadId: 632667

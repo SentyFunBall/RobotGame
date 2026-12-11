@@ -1,0 +1,14 @@
+fileFormatVersion: 2
+guid: 0efaef4c5d751884889bb22baf190861
+PrefabImporter:
+  externalObjects: {}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 208656
+  packageName: Spider Robot Modular
+  packageVersion: 2.0
+  assetPath: Assets/EnemyPrefabs/Spider_Robot/Prefab/Spider_Robot_White.prefab
+  uploadId: 632667

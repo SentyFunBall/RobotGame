@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: 0e21b203609f7be43a0f3526cad1ee7b
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 208656
+  packageName: Spider Robot Modular
+  packageVersion: 2.0
+  assetPath: Assets/Spider_Robot/Materials/Military/M_Body_2_Military.mat
+  uploadId: 632667

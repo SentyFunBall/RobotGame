@@ -1,0 +1,16 @@
+fileFormatVersion: 2
+guid: 2b39c4087b9c3404a893f7408ee2a7e3
+ShaderImporter:
+  externalObjects: {}
+  defaultTextures: []
+  nonModifiableTextures: []
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 208656
+  packageName: Spider Robot Modular
+  packageVersion: 2.0
+  assetPath: Assets/EnemyPrefabs/Spider_Robot/Shader/Standard_Two_Sided.shader
+  uploadId: 632667

@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: 8d9635accabf9834bb031ddd4fa01657
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 208656
+  packageName: Spider Robot Modular
+  packageVersion: 2.0
+  assetPath: Assets/EnemyPrefabs/Spider_Robot/Materials/White/M_Body_White.mat
+  uploadId: 632667
