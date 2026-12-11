@@ -55,6 +55,8 @@ MonoBehaviour:
     weight: 0.5
   - prefab: {fileID: 3166808319419732643, guid: 10835860c8b0d3b4783391cc6faeb330, type: 3}
     weight: 1
+  - prefab: {fileID: 3921773976869508469, guid: a1e8271eccf04cc46bc39b48ec301891, type: 3}
+    weight: 1
   swarmPackSize: 3
   swarmPackRadius: 2
 --- !u!1 &6462631502958609099
@@ -163,6 +165,8 @@ MonoBehaviour:
   hazardPrefabs:
   - {fileID: 5831412806133714900, guid: f874623f0ccd5ed42a151c0a7d454cb3, type: 3}
   - {fileID: 8810053279662197629, guid: 14c87aa8420b5534880d0a8bd1089e8f, type: 3}
+  - {fileID: 3830280899932098829, guid: 5721b8fd1ef85954cb98dc41b61a503d, type: 3}
+  - {fileID: 3186382035670744683, guid: 06463a31714497a4a9be95fca3f6823d, type: 3}
   maxHazardsPerRoom: 1
   spawnOffsetRadius: 4
   minHazardSpacing: 9

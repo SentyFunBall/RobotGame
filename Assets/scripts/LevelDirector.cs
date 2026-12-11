@@ -1,9 +1,28 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
 public class LevelDirector : MonoBehaviour
 {
+    private sealed class PlayerProgress
+    {
+        public readonly List<ShopItem> Weapons;
+        public readonly ShopItem EquippedWeapon;
+        public readonly List<PowerUpType> ActivePowerUps;
+
+        public PlayerProgress(
+            List<ShopItem> weapons,
+            ShopItem equippedWeapon,
+            List<PowerUpType> activePowerUps
+        )
+        {
+            Weapons = weapons;
+            EquippedWeapon = equippedWeapon;
+            ActivePowerUps = activePowerUps;
+        }
+    }
+
     private enum LevelState
     {
         Stage1,
@@ -18,6 +37,7 @@ public class LevelDirector : MonoBehaviour
     private static LevelState currentLevelState = LevelState.Stage1;
     private static GameObject player;
     private static DungeonGenerator dungeonGenerator;
+    private static PlayerProgress pendingPlayerProgress;
 
     [SerializeField]
     private AudioClip bossStart;
@@ -45,6 +65,8 @@ public class LevelDirector : MonoBehaviour
 
         if (player == null)
             Debug.LogError("Player not found in the scene.");
+        else if (pendingPlayerProgress != null)
+            StartCoroutine(RestorePlayerProgress());
 
         if (dungeonGenerator != null)
         {
@@ -58,6 +80,81 @@ public class LevelDirector : MonoBehaviour
         {
             musicManager.ChangeVolume(0.2f);
         }
+    }
+
+    private static PlayerProgress CapturePlayerProgress()
+    {
+        if (player == null)
+        {
+            Debug.LogError("Cannot preserve player progress because the player was not found.");
+            return null;
+        }
+
+        WeaponManager weaponManager = player.GetComponent<WeaponManager>();
+        PowerUpManager powerUpManager = player.GetComponent<PowerUpManager>();
+        if (weaponManager == null || powerUpManager == null)
+        {
+            Debug.LogError("Cannot preserve player progress without weapon and power-up managers.");
+            return null;
+        }
+
+        List<PowerUpType> activePowerUps = new();
+        foreach (PowerUpType powerUp in System.Enum.GetValues(typeof(PowerUpType)))
+        {
+            if (powerUpManager.IsPowerUpActive(powerUp))
+                activePowerUps.Add(powerUp);
+        }
+
+        return new PlayerProgress(
+            new List<ShopItem>(weaponManager.Weapons),
+            weaponManager.EquippedWeapon,
+            activePowerUps
+        );
+    }
+
+    private IEnumerator RestorePlayerProgress()
+    {
+        yield return null;
+
+        if (player == null)
+        {
+            Debug.LogError("Cannot restore player progress because the player was not found.", this);
+            pendingPlayerProgress = null;
+            yield break;
+        }
+
+        WeaponManager weaponManager = player.GetComponent<WeaponManager>();
+        PowerUpManager powerUpManager = player.GetComponent<PowerUpManager>();
+        PlayerHealth playerHealth = player.GetComponent<PlayerHealth>();
+        if (weaponManager == null || powerUpManager == null || playerHealth == null)
+        {
+            Debug.LogError(
+                "Cannot restore player progress without weapon, power-up, and health components.",
+                this
+            );
+            pendingPlayerProgress = null;
+            yield break;
+        }
+
+        foreach (ShopItem weapon in pendingPlayerProgress.Weapons)
+        {
+            if (!weaponManager.HasWeapon(weapon))
+                weaponManager.AddWeapon(weapon);
+        }
+
+        if (
+            pendingPlayerProgress.EquippedWeapon != null
+            && !weaponManager.EquipWeapon(pendingPlayerProgress.EquippedWeapon)
+        )
+        {
+            Debug.LogError("Could not restore the equipped weapon.", this);
+        }
+
+        foreach (PowerUpType powerUp in pendingPlayerProgress.ActivePowerUps)
+            powerUpManager.ActivatePowerUp(powerUp);
+
+        playerHealth.RestoreFullHealth();
+        pendingPlayerProgress = null;
     }
 
     private void ShowLoadingScreen()
@@ -259,6 +356,7 @@ public class LevelDirector : MonoBehaviour
                     menus.ShowWinMenu();
             } else
             {
+                pendingPlayerProgress = CapturePlayerProgress();
                 SceneManager.LoadScene(currentSceneIndex+1);
             }
         }
@@ -278,6 +376,13 @@ public class LevelDirector : MonoBehaviour
         GameMenusController menus = FindAnyObjectByType<GameMenusController>();
         if (menus != null)
         {
+            if (currentLevelState == LevelState.Shop3 && dungeonGenerator != null)
+            {
+                menus.SetContinueLevelButtonLabel(
+                    dungeonGenerator.lastLevel ? "Finish Game" : "Go to Level 2"
+                );
+            }
+
             menus.ShowShopMenu();
         }
     }

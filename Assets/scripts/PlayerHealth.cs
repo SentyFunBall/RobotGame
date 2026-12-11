@@ -122,4 +122,11 @@ public class PlayerHealth : MonoBehaviour
             healthBar.value = health / maxHealth;
         }
     }
+
+    public void RestoreFullHealth()
+    {
+        health = maxHealth;
+        if (healthBar != null)
+            healthBar.value = 1f;
+    }
 }

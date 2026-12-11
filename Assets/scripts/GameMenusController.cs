@@ -201,6 +201,39 @@ public class GameMenusController : MonoBehaviour
             Debug.LogError("Shop component not found on the shop menu.", shopMenu);
     }
 
+    public void SetContinueLevelButtonLabel(string label)
+    {
+        SetContinueLevelButtonLabel(shopMenu, label);
+        SetContinueLevelButtonLabel(weaponSelectMenu, label);
+    }
+
+    private static void SetContinueLevelButtonLabel(GameObject menu, string label)
+    {
+        if (menu == null)
+        {
+            Debug.LogError("Cannot set the Continue Level label because a menu is not assigned.");
+            return;
+        }
+
+        foreach (Button button in menu.GetComponentsInChildren<Button>(true))
+        {
+            if (button.name != "ContinueBtn")
+                continue;
+
+            TextMeshProUGUI buttonText = button.GetComponentInChildren<TextMeshProUGUI>(true);
+            if (buttonText == null)
+            {
+                Debug.LogError("Continue button has no text component.", button);
+                return;
+            }
+
+            buttonText.text = label;
+            return;
+        }
+
+        Debug.LogError("Continue button was not found in the menu.", menu);
+    }
+
     public bool IsBossUIActive()
     {
         return shownBossUI;

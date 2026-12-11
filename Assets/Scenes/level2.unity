@@ -7435,65 +7435,9 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 1473891422457356686, guid: 1d5230e4a251ab24f9b8449d6eb21eda, type: 3}
-      propertyPath: maxHazardsPerRoom
-      value: 2
-      objectReference: {fileID: 0}
-    - target: {fileID: 1473891422457356686, guid: 1d5230e4a251ab24f9b8449d6eb21eda, type: 3}
-      propertyPath: hazardPrefabs.Array.size
-      value: 3
-      objectReference: {fileID: 0}
-    - target: {fileID: 1473891422457356686, guid: 1d5230e4a251ab24f9b8449d6eb21eda, type: 3}
-      propertyPath: 'hazardPrefabs.Array.data[2]'
-      value: 
-      objectReference: {fileID: 3830280899932098829, guid: 5721b8fd1ef85954cb98dc41b61a503d, type: 3}
     - target: {fileID: 2529632695496861180, guid: 1d5230e4a251ab24f9b8449d6eb21eda, type: 3}
       propertyPath: m_Name
       value: DungeonGenerator
-      objectReference: {fileID: 0}
-    - target: {fileID: 5057495456269272303, guid: 1d5230e4a251ab24f9b8449d6eb21eda, type: 3}
-      propertyPath: enemyInfos.Array.size
-      value: 6
-      objectReference: {fileID: 0}
-    - target: {fileID: 5057495456269272303, guid: 1d5230e4a251ab24f9b8449d6eb21eda, type: 3}
-      propertyPath: enemyInfos.Array.data[3].weight
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 5057495456269272303, guid: 1d5230e4a251ab24f9b8449d6eb21eda, type: 3}
-      propertyPath: enemyInfos.Array.data[4].prefab
-      value: 
-      objectReference: {fileID: 3166808319419732643, guid: 10835860c8b0d3b4783391cc6faeb330, type: 3}
-    - target: {fileID: 5057495456269272303, guid: 1d5230e4a251ab24f9b8449d6eb21eda, type: 3}
-      propertyPath: enemyInfos.Array.data[4].weight
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 5057495456269272303, guid: 1d5230e4a251ab24f9b8449d6eb21eda, type: 3}
-      propertyPath: enemyInfos.Array.data[5].prefab
-      value: 
-      objectReference: {fileID: 3921773976869508469, guid: a1e8271eccf04cc46bc39b48ec301891, type: 3}
-    - target: {fileID: 5057495456269272303, guid: 1d5230e4a251ab24f9b8449d6eb21eda, type: 3}
-      propertyPath: enemyInfos.Array.data[5].weight
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 6028723302459402653, guid: 1d5230e4a251ab24f9b8449d6eb21eda, type: 3}
-      propertyPath: lootSpawnChance
-      value: 2
-      objectReference: {fileID: 0}
-    - target: {fileID: 8835597660917269685, guid: 1d5230e4a251ab24f9b8449d6eb21eda, type: 3}
-      propertyPath: lastLevel
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 8835597660917269685, guid: 1d5230e4a251ab24f9b8449d6eb21eda, type: 3}
-      propertyPath: Difficulty.level
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 8835597660917269685, guid: 1d5230e4a251ab24f9b8449d6eb21eda, type: 3}
-      propertyPath: 'allRooms.Array.data[3]'
-      value: 
-      objectReference: {fileID: 101684182844650443, guid: 806404429fb42964d8ba25048c428225, type: 3}
-    - target: {fileID: 8835597660917269685, guid: 1d5230e4a251ab24f9b8449d6eb21eda, type: 3}
-      propertyPath: Difficulty.EnemyStrength
-      value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

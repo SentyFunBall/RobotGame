@@ -355,6 +355,8 @@ public class EnemyAI : MonoBehaviour
             investigationPathRequested = false;
             if (enemyType == EnemyType.Melee || enemyType == EnemyType.Heavy)
                 HandleMeleeAI(distance);
+            else if (enemyType == EnemyType.Swarm)
+                HandleSwarmAI(distance);
             else if (enemyType == EnemyType.Ranged)
                 HandleRangedAI(distance);
             else
