@@ -7439,6 +7439,14 @@ PrefabInstance:
       propertyPath: maxHazardsPerRoom
       value: 2
       objectReference: {fileID: 0}
+    - target: {fileID: 1473891422457356686, guid: 1d5230e4a251ab24f9b8449d6eb21eda, type: 3}
+      propertyPath: hazardPrefabs.Array.size
+      value: 3
+      objectReference: {fileID: 0}
+    - target: {fileID: 1473891422457356686, guid: 1d5230e4a251ab24f9b8449d6eb21eda, type: 3}
+      propertyPath: 'hazardPrefabs.Array.data[2]'
+      value: 
+      objectReference: {fileID: 3830280899932098829, guid: 5721b8fd1ef85954cb98dc41b61a503d, type: 3}
     - target: {fileID: 2529632695496861180, guid: 1d5230e4a251ab24f9b8449d6eb21eda, type: 3}
       propertyPath: m_Name
       value: DungeonGenerator
