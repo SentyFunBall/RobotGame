@@ -55,6 +55,9 @@ public class DungeonGenerator : MonoBehaviour
     private bool hasWon;
 
     [SerializeField]
+    internal bool lastLevel = false;
+
+    [SerializeField]
     private GameObject robotBossPrefab;
     private static List<Vector3Int> occupiedPositions = new();
 
@@ -886,7 +889,8 @@ public class DungeonGenerator : MonoBehaviour
         if (robotBossPrefab != null && endRoom != null)
         {
             Vector3 spawnPos = new Vector3(endRoom.GridPosition.x, 7f, endRoom.GridPosition.z);
-            GameObject boss = Instantiate(robotBossPrefab, spawnPos, Quaternion.identity);
+            
+            GameObject boss = Instantiate(robotBossPrefab, endRoom.BossFloor.transform.position, Quaternion.identity);
             boss.transform.SetParent(endRoom.transform, true);
             RobotBossAI bossAI = boss.GetComponent<RobotBossAI>();
             if (bossAI != null)

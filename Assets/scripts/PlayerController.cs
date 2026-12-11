@@ -8,7 +8,7 @@ using UnityEngine.UI;
 [RequireComponent(typeof(WeaponManager))]
 public class PlayerController : MonoBehaviour
 {
-    public float moveSpeed = 6f;
+    public float moveSpeed = 12f;
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     private InputSystem_Actions controls;

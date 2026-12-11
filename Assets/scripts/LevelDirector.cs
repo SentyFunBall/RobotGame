@@ -1,5 +1,6 @@
 using System.Collections;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 public class LevelDirector : MonoBehaviour
 {
@@ -12,8 +13,9 @@ public class LevelDirector : MonoBehaviour
         Stage3,
         Shop3,
     }
-
-    private static LevelState currentLevelState = LevelState.Stage1;
+    
+    private static int currentSceneIndex = 0;
+    private static LevelState currentLevelState = LevelState.Stage3;
     private static GameObject player;
     private static DungeonGenerator dungeonGenerator;
 
@@ -31,10 +33,12 @@ public class LevelDirector : MonoBehaviour
 
     void Start()
     {
-        currentLevelState = LevelState.Stage1;
+        currentSceneIndex = SceneManager.GetActiveScene().buildIndex;
+        currentLevelState = LevelState.Stage3;
         PickupLoot.lootCount = 0;
         ShowLoadingScreen();
         player = GameObject.FindWithTag("Player");
+
         dungeonGenerator = FindAnyObjectByType<DungeonGenerator>();
         if (dungeonGenerator == null)
             Debug.LogError("DungeonGenerator not found in the scene.");
@@ -187,7 +191,7 @@ public class LevelDirector : MonoBehaviour
 
         float halfSize = dungeonGenerator.Difficulty.Size * 0.5f - 1f;
         Vector3 position = player.transform.position;
-        Vector3Int center = DungeonGenerator.EndRoom.GridPosition;
+        Vector3 center = DungeonGenerator.EndRoom.BossFloor.transform.position;
         return Mathf.Abs(position.x - center.x) < halfSize
             && Mathf.Abs(position.z - center.z) < halfSize;
     }
@@ -216,8 +220,9 @@ public class LevelDirector : MonoBehaviour
             Debug.LogError("Boss room lock is not assigned.", room);
 
         RobotBossAI boss = room.GetComponentInChildren<RobotBossAI>();
-        if (boss != null)
+        if (boss != null) {
             boss.Drop();
+        }
         else
             Debug.LogError("Boss room has no boss to drop.", room);
     }
@@ -249,8 +254,13 @@ public class LevelDirector : MonoBehaviour
         }
         else if (currentLevelState == LevelState.Shop3)
         {
-            if (menus != null)
-                menus.ShowWinMenu();
+            if (dungeonGenerator.lastLevel) {
+                if (menus != null)
+                    menus.ShowWinMenu();
+            } else
+            {
+                SceneManager.LoadScene(currentSceneIndex+1);
+            }
         }
     }
 

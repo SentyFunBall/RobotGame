@@ -50,7 +50,13 @@ MonoBehaviour:
   - prefab: {fileID: 3348750150514989185, guid: 028c7db3d03a5824bbe88bb6471ae252, type: 3}
     weight: 0.5
   - prefab: {fileID: 8335801812827707709, guid: 0aa9cd64f346fa349a38ec8c43a46cf0, type: 3}
+    weight: 0.66
+  - prefab: {fileID: 2524664862033562774, guid: 12524956c45ed5d4aaa8b1dc7dbcc60a, type: 3}
     weight: 0.5
+  - prefab: {fileID: 3166808319419732643, guid: 10835860c8b0d3b4783391cc6faeb330, type: 3}
+    weight: 1
+  swarmPackSize: 3
+  swarmPackRadius: 2
 --- !u!1 &6462631502958609099
 GameObject:
   m_ObjectHideFlags: 0
@@ -107,6 +113,7 @@ MonoBehaviour:
     numberOfEnemies: 5
     shopItemCostMult: 0
     level: 0
+  lastLevel: 0
   robotBossPrefab: {fileID: 376409455819940113, guid: 20588da1cb0e4c548b94acbd2069b15d, type: 3}
   navMesh: {fileID: 1146306886610198402}
   navMeshLinkWidth: 10
@@ -155,6 +162,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::HazardGenerator
   hazardPrefabs:
   - {fileID: 5831412806133714900, guid: f874623f0ccd5ed42a151c0a7d454cb3, type: 3}
+  - {fileID: 8810053279662197629, guid: 14c87aa8420b5534880d0a8bd1089e8f, type: 3}
   maxHazardsPerRoom: 1
   spawnOffsetRadius: 4
   minHazardSpacing: 9

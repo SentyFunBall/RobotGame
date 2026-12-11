@@ -83,9 +83,13 @@ MonoBehaviour:
   currentDetectionState: 0
   damageFlashDuration: 0.1
   attackRange: 8
-  attackDamage: 2
+  attackDamage: 4
   maxHealth: 10
   enemyType: 1
+  guardVisionAngle: 90
+  guardSpotTime: 1
+  guardAlertRange: 15
+  guardInvestigationRadius: 3
   meleeWindupDelay: 1
   lungeSpeed: 20
   lungeDuration: 0.25
@@ -99,7 +103,9 @@ MonoBehaviour:
   stepAudio: {fileID: 45635002956233314}
   hitAudio: {fileID: 8603200379474236685}
   attackAudio: {fileID: 4050759614794392912}
-  lootPrefab: {fileID: 0}
+  lootPrefab: {fileID: 9085376655905517556, guid: 7ae8afebc6aae4ba0bfcd527376ebfc3, type: 3}
+  swarmAttackCooldown: 1.25
+  swarmBiteDelay: 0.25
   heavyWindupDelay: 1.25
   heavyRecoveryDelay: 1
   heavyAttackCooldown: 4.5
@@ -223,7 +229,7 @@ AudioSource:
     m_Curve:
     - serializedVersion: 3
       time: 0
-      value: 0
+      value: 1
       inSlope: 0
       outSlope: 0
       tangentMode: 0
@@ -276,7 +282,7 @@ AudioSource:
   m_audioClip: {fileID: 0}
   m_Resource: {fileID: 8300000, guid: c22a9389df5227046afce8b80aa6e10a, type: 3}
   m_PlayOnAwake: 0
-  m_Volume: 0.3
+  m_Volume: 0.344
   m_Pitch: 1
   Loop: 0
   Mute: 0
@@ -320,7 +326,7 @@ AudioSource:
     m_Curve:
     - serializedVersion: 3
       time: 0
-      value: 0
+      value: 1
       inSlope: 0
       outSlope: 0
       tangentMode: 0

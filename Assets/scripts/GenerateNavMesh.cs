@@ -18,6 +18,7 @@ public class GenerateNavMesh : MonoBehaviour
 {
     [SerializeField]
     private List<EnemySpawnInfo> enemyInfos = new();
+    private float totalEnemyWeight = 0f;
     private List<GameObject> spawnedEnemies = new();
 
     [Header("Swarm Spawning")]
@@ -53,6 +54,12 @@ public class GenerateNavMesh : MonoBehaviour
     public IEnumerator SpawnEnemies()
     {
         yield return null;
+
+        foreach (EnemySpawnInfo enemySpawn in enemyInfos)
+        {
+            totalEnemyWeight += enemySpawn.weight;
+        }
+        UnityEngine.Debug.Log($"Total Enemy Spawn Weight: {totalEnemyWeight}");
 
         int numEnemies = DungeonGenerator.Instance.Difficulty.numberOfEnemies;
 
@@ -112,18 +119,16 @@ public class GenerateNavMesh : MonoBehaviour
 
     private GameObject PickRandomEnemy()
     {
-        float max = 0;
-        GameObject selected = null;
+        float rand = UnityEngine.Random.Range(0f, 1f);
+
+        float cumulativeWeight = 0f;
         foreach(EnemySpawnInfo enemySpawn in enemyInfos)
         {
-            float weightedRand = UnityEngine.Random.Range(0f, 1f) * enemySpawn.weight;
-            if (weightedRand > max)
-            {
-                max = weightedRand;
-                selected = enemySpawn.prefab;
-            }
+            if (rand < (enemySpawn.weight + cumulativeWeight) / totalEnemyWeight)
+                return enemySpawn.prefab;
+            cumulativeWeight += enemySpawn.weight;
         }
-
-        return selected;
+        // fallback case
+        return enemyInfos?[0].prefab;
     }
 }

@@ -97,11 +97,7 @@ public class LevelSelectController : MonoBehaviour
 
     public void LoadLevel2()
     {
-        //this exits the program because we don't have level 2 implemented yet
-        /*#if UNITY_EDITOR
-                UnityEditor.EditorApplication.isPlaying = false;
-        #else
-                Application.Quit();
-        #endif*/
+        levelScreen.SetActive(false);
+        doLevelLoad = 3;
     }
 }

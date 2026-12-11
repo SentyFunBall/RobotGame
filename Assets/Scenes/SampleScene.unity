@@ -647,50 +647,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
-    - target: {fileID: 12024080088310658, guid: 01ae12a1c8ba6ba49a451dadbb4d55c0, type: 3}
-      propertyPath: robotBossPrefab
-      value: 
-      objectReference: {fileID: 7960309910080935851, guid: b6c0e12c5cfaeb14bb4e83e47f5b060f, type: 3}
-    - target: {fileID: 4367149986987647960, guid: 01ae12a1c8ba6ba49a451dadbb4d55c0, type: 3}
-      propertyPath: enemyInfos.Array.size
-      value: 4
-      objectReference: {fileID: 0}
-    - target: {fileID: 4367149986987647960, guid: 01ae12a1c8ba6ba49a451dadbb4d55c0, type: 3}
-      propertyPath: enemyInfos.Array.data[0].weight
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 4367149986987647960, guid: 01ae12a1c8ba6ba49a451dadbb4d55c0, type: 3}
-      propertyPath: enemyInfos.Array.data[2].weight
-      value: 0.66
-      objectReference: {fileID: 0}
-    - target: {fileID: 4367149986987647960, guid: 01ae12a1c8ba6ba49a451dadbb4d55c0, type: 3}
-      propertyPath: enemyInfos.Array.data[3].prefab
-      value: 
-      objectReference: {fileID: 3921773976869508469, guid: a1e8271eccf04cc46bc39b48ec301891, type: 3}
-    - target: {fileID: 4367149986987647960, guid: 01ae12a1c8ba6ba49a451dadbb4d55c0, type: 3}
-      propertyPath: enemyInfos.Array.data[3].weight
-      value: 0.66
-      objectReference: {fileID: 0}
-    - target: {fileID: 4367149986987647960, guid: 01ae12a1c8ba6ba49a451dadbb4d55c0, type: 3}
-      propertyPath: enemyInfos.Array.data[3].prefab
-      value: 
-      objectReference: {fileID: 2524664862033562774, guid: 12524956c45ed5d4aaa8b1dc7dbcc60a, type: 3}
-    - target: {fileID: 4367149986987647960, guid: 01ae12a1c8ba6ba49a451dadbb4d55c0, type: 3}
-      propertyPath: enemyInfos.Array.data[3].weight
-      value: 0.5
-      objectReference: {fileID: 0}
     - target: {fileID: 6462631502958609099, guid: 01ae12a1c8ba6ba49a451dadbb4d55c0, type: 3}
       propertyPath: m_Name
       value: DungeonGenerator
       objectReference: {fileID: 0}
-    - target: {fileID: 7980588429019039417, guid: 01ae12a1c8ba6ba49a451dadbb4d55c0, type: 3}
-      propertyPath: hazardPrefabs.Array.size
-      value: 2
-      objectReference: {fileID: 0}
-    - target: {fileID: 7980588429019039417, guid: 01ae12a1c8ba6ba49a451dadbb4d55c0, type: 3}
-      propertyPath: 'hazardPrefabs.Array.data[1]'
-      value: 
-      objectReference: {fileID: 8810053279662197629, guid: 14c87aa8420b5534880d0a8bd1089e8f, type: 3}
     - target: {fileID: 8210849616483783966, guid: 01ae12a1c8ba6ba49a451dadbb4d55c0, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0
