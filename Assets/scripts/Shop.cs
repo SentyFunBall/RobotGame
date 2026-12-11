@@ -19,6 +19,8 @@ public class Shop : MonoBehaviour
     private TextMeshProUGUI balanceText;
     private WeaponManager weapons;
     private PowerUpManager powerUps;
+    private PlayerHealth playerHealth;
+    private bool healthPurchased;
 
     public void Open(GameObject player)
     {
@@ -30,6 +32,7 @@ public class Shop : MonoBehaviour
 
         weapons = player.GetComponent<WeaponManager>();
         powerUps = player.GetComponent<PowerUpManager>();
+        playerHealth = player.GetComponent<PlayerHealth>();
         if (weapons == null || powerUps == null || textTemplate == null)
         {
             Debug.LogError(
@@ -41,6 +44,7 @@ public class Shop : MonoBehaviour
 
         if (balanceText == null)
             CreateUI();
+        healthPurchased = false;
         GenerateShop();
     }
 
@@ -109,6 +113,16 @@ public class Shop : MonoBehaviour
             if (!weapons.AddWeapon(item))
                 return false;
         }
+        else if (item.powerUpType == PowerUpType.Health)
+        {
+            if (playerHealth == null)
+            {
+                Debug.LogError("Cannot purchase health without a PlayerHealth component.", this);
+                return false;
+            }
+            playerHealth.Heal(item.healAmount);
+            healthPurchased = true;
+        }
         else
         {
             powerUps.ActivatePowerUp(item.powerUpType);
@@ -122,14 +136,19 @@ public class Shop : MonoBehaviour
 
     private static bool IsValid(ShopItem item)
     {
-        return item.price >= 0;
+        return item.price >= 0
+            && (item.type != ItemType.PowerUp
+                || item.powerUpType != PowerUpType.Health
+                || (item.healAmount > 0f && !float.IsInfinity(item.healAmount)));
     }
 
     private bool IsOwned(ShopItem item)
     {
         return item.type == ItemType.Weapon
             ? weapons.HasWeapon(item)
-            : powerUps.IsPowerUpActive(item.powerUpType);
+            : item.powerUpType == PowerUpType.Health
+                ? healthPurchased
+                : powerUps.IsPowerUpActive(item.powerUpType);
     }
 
     private void RefreshUI()

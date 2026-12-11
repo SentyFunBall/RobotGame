@@ -6,6 +6,7 @@ public enum PowerUpType
     Speed,
     Armor,
     Stealth,
+    Health,
 }
 
 public class PowerUpManager : MonoBehaviour

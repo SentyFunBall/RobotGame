@@ -777,6 +777,12 @@ MonoBehaviour:
   lungeSpeed: 3
   lungeDuration: 0.25
   meleeWinddownDelay: 0.653
+  attackOrigin: {fileID: 0}
+  bulletPrefab: {fileID: 0}
+  shotSpeed: 1
+  shotCount: 10
+  fireInterval: 0.3
+  reloadTime: 5
   stepAudio: {fileID: 0}
   hitAudio: {fileID: 0}
   attackAudio: {fileID: 0}
@@ -784,7 +790,7 @@ MonoBehaviour:
   heavyWindupDelay: 1.58
   heavyRecoveryDelay: 1
   heavyAttackCooldown: 4.5
-  heavySlamRadius: 1
+  heavySlamRadius: 3
   heavySlamForwardOffset: 1
   heavyKnockbackForce: 20
   heavySlamVfxPrefab: {fileID: 0}

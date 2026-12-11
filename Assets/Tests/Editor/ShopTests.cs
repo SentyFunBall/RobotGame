@@ -7,6 +7,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Events;
+using UnityEngine.TestTools;
 using Object = UnityEngine.Object;
 using Random = UnityEngine.Random;
 
@@ -145,6 +146,83 @@ public class ShopTests
         Assert.That(loot.GetValue(null), Is.EqualTo(4));
         Assert.That(powerUps.GetType().GetMethod("IsPowerUpActive").Invoke(powerUps,
             new[] { Enum.Parse(powerUpType, "Speed") }), Is.EqualTo(false));
+    }
+
+    private void WithTestGenerator(Action action)
+    {
+        Type generatorType = Type.GetType("DungeonGenerator, Assembly-CSharp", true);
+        FieldInfo instance = generatorType.GetField("<Instance>k__BackingField", BindingFlags.Static | BindingFlags.NonPublic);
+        object previous = instance.GetValue(null);
+        GameObject generatorObject = new GameObject("Shop test generator");
+        generatorObject.SetActive(false);
+        try
+        {
+            Component generator = generatorObject.AddComponent(generatorType);
+            object difficulty = generatorType.GetField("Difficulty").GetValue(generator);
+            difficulty.GetType().GetField("shopItemCostMult").SetValue(difficulty, 2);
+            instance.SetValue(null, generator);
+            action();
+        }
+        finally
+        {
+            instance.SetValue(null, previous);
+            Object.DestroyImmediate(generatorObject);
+        }
+    }
+
+    [Test]
+    public void HealthPurchaseIsInstantOncePerShopAndAvailableAtNextShop()
+    {
+        WithTestGenerator(() =>
+        {
+            Type healthType = Type.GetType("PlayerHealth, Assembly-CSharp", true);
+            Component health = player.AddComponent(healthType);
+            healthType.GetField("health", PrivateInstance).SetValue(health, 20f);
+            Object healthItem = AddItem("PowerUp", 4);
+            itemType.GetField("powerUpType").SetValue(healthItem, Enum.Parse(powerUpType, "Health"));
+            itemType.GetField("healAmount").SetValue(healthItem, 50f);
+            Object duplicate = AddItem("PowerUp", 4);
+            itemType.GetField("powerUpType").SetValue(duplicate, Enum.Parse(powerUpType, "Health"));
+            loot.SetValue(null, 7);
+            Open();
+
+            Assert.That(Buy(0), Is.False);
+            Assert.That(healthType.GetProperty("Health").GetValue(health), Is.EqualTo(20f));
+            loot.SetValue(null, 16);
+            Assert.That(Buy(0), Is.True);
+            Assert.That(healthType.GetProperty("Health").GetValue(health), Is.EqualTo(70f));
+            Assert.That(loot.GetValue(null), Is.EqualTo(8));
+            Assert.That(Buy(0), Is.False);
+            Assert.That(powerUps.GetType().GetMethod("IsPowerUpActive").Invoke(powerUps,
+                new[] { Enum.Parse(powerUpType, "Health") }), Is.EqualTo(false));
+
+            shopType.GetMethod("GenerateShop").Invoke(shop, null);
+            Array offers = (Array)shopType.GetField("offers", PrivateInstance).GetValue(shop);
+            foreach (object offer in offers)
+                Assert.That(offer, Is.Null);
+
+            Open();
+            Assert.That(Buy(0), Is.True);
+            Assert.That(healthType.GetProperty("Health").GetValue(health), Is.EqualTo(100f));
+            Assert.That(loot.GetValue(null), Is.EqualTo(0));
+        });
+    }
+
+    [Test]
+    public void HealthPurchaseWithoutPlayerHealthDoesNotSpendLoot()
+    {
+        WithTestGenerator(() =>
+        {
+            Object item = AddItem("PowerUp", 4);
+            itemType.GetField("powerUpType").SetValue(item, Enum.Parse(powerUpType, "Health"));
+            itemType.GetField("healAmount").SetValue(item, 50f);
+            loot.SetValue(null, 8);
+            Open();
+
+            LogAssert.Expect(LogType.Error, "Cannot purchase health without a PlayerHealth component.");
+            Assert.That(Buy(0), Is.False);
+            Assert.That(loot.GetValue(null), Is.EqualTo(8));
+        });
     }
 
     [Test]

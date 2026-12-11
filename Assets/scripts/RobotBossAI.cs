@@ -135,6 +135,7 @@ public class RobotBossAI : MonoBehaviour
     private Rigidbody dropBody;
     private bool waitingForDrop;
     private bool dropping;
+    private float freezeEndTime;
 
     private SpiderState spiderState = SpiderState.None;
     private float nextSpiderBiteTime = 0f;
@@ -163,8 +164,15 @@ public class RobotBossAI : MonoBehaviour
             player = playerObj.transform;
     }
 
-    private void Update()
+        private void Update()
     {
+        if (Time.time < freezeEndTime)
+        {
+            if (agent.isActiveAndEnabled && agent.isOnNavMesh)
+                agent.isStopped = true;
+            return;
+        }
+
         if (isDead || player == null || waitingForDrop)
             return;
 
@@ -178,6 +186,7 @@ public class RobotBossAI : MonoBehaviour
 
         if (isAttacking)
             return;
+
 
         float distance = Vector3.Distance(transform.position, player.position);
 
@@ -580,6 +589,21 @@ public class RobotBossAI : MonoBehaviour
         nextThrowTime = Time.time + throwCooldown;
         yield return new WaitForSeconds(0.4f);
         isAttacking = false;
+    }
+
+    public void Freeze(float duration)
+    {
+        if (isDead || duration <= 0f)
+            return;
+
+        freezeEndTime = Time.time + duration;
+        if (isAttacking)
+        {
+            StopAllCoroutines();
+            isAttacking = false;
+        }
+        if (agent.isActiveAndEnabled && agent.isOnNavMesh)
+            agent.isStopped = true;
     }
 
     public void TakeDamage(float damage)
